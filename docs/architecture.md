@@ -124,4 +124,4 @@ model ShopSetting {
 
 Optional: `BILLING_ENABLED` (`true` to gate the billing demo route) and `BILLING_TEST` (`true` or `false` to override the test-charge default, which is test everywhere except `NODE_ENV=production`).
 
-The five required variables are documented with dummy values in `.env.example`, along with the two optional ones. The app must fail fast with a clear error at startup if any required variable is missing.
+The five required variables are documented with dummy values in `.env.example`, along with the two optional ones. The app fails fast at startup with one error listing every problem: a required variable that is missing or blank, a `SHOPIFY_APP_URL` that is not an absolute `https` URL (plain `http` is allowed only for `localhost`, `127.0.0.1` and `[::1]`), a `SCOPES` value with no scope in it, or a billing flag set to anything other than `true` or `false` (any case). The checks live in `app/lib/env.ts`; `app/lib/env.server.ts` runs them on import.

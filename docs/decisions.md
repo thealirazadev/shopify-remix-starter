@@ -11,12 +11,17 @@ embedded apps. Sessions are stored through the official Prisma adapter, and the 
 keeps the field names that adapter expects. These are the parts of a Shopify app that are easy
 to get subtly wrong, so the starter's job is to wire them correctly and get out of the way.
 
-## 2. Fail fast on missing configuration
+## 2. Fail fast on missing or malformed configuration
 
-`app/lib/env.server.ts` checks `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SCOPES`,
-`SHOPIFY_APP_URL`, and `DATABASE_URL` when it is imported and throws one readable error naming
-every missing variable. `shopify.server.ts` imports it on its first line, so the server refuses
-to start instead of failing later inside OAuth with an opaque error. Because the check has
+`app/lib/env.server.ts` runs `validateEnv` from `app/lib/env.ts` when it is imported and throws
+one readable error listing every problem. It checks that `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`,
+`SCOPES`, `SHOPIFY_APP_URL`, and `DATABASE_URL` are set and not blank, that the app URL is an
+absolute `https` URL (or `http` on a local host), that `SCOPES` names at least one scope, and that
+`BILLING_ENABLED` and `BILLING_TEST` are `true`, `false` or unset. The flags used to be compared
+with `=== "true"`, so `BILLING_ENABLED=1` or `TRUE` silently left the paid route open and
+`BILLING_TEST=yes` on a production deploy created real charges; a value the app does not
+understand now stops it from starting. `shopify.server.ts` imports the check on its first line,
+so the server refuses to start instead of failing later inside OAuth with an opaque error. Because the check has
 already run, the non-null assertions in the `shopifyApp()` config are safe.
 
 ## 3. Billing is a scaffold that never charges by default
