@@ -59,6 +59,15 @@ fields such as `shop`, `requestId`, or `topic`. The lint config allows only `con
 `console.error`, so the logger routes info and warn lines through `console.warn` and errors
 through `console.error`, and no other module calls `console` directly.
 
+Callers pass a caught value as-is (`logger.error("...", { error })`). The logger serializes it
+to its name, message, stack, `cause` and own properties such as Prisma's `code`, which a plain
+`JSON.stringify` would turn into `{}`. It also turns BigInt values (`Session.userId`) into strings
+and circular references into `"[circular]"`, so a log call cannot throw and replace the original
+failure. Values under credential-like keys (`accessToken`, `authorization`, `cookie`, anything
+ending in `token`, `secret` or `password`) and Shopify token strings (`shpat_`, `shpss_`, ...)
+inside any text are written as `[redacted]`, and a field named `level`, `msg` or `time` is kept
+as `fields.<name>` rather than overwriting the real one.
+
 ## 7. Validate input in a pure function on the server
 
 The sample page's label is validated by `validateLabel` in `app/lib/validate-label.ts`: the
