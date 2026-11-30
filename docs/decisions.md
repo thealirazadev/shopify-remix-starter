@@ -34,13 +34,20 @@ store without forcing a subscription.
 
 ## 4. One webhook endpoint with a pure dispatch table
 
-Every topic posts to `/webhooks`. The route maps the topic to an action through `actionForTopic`
-in `app/lib/webhook-topics.ts`, a plain lookup kept out of the route so it can be unit tested
-without mocking Prisma or the authenticator. `app/uninstalled` deletes the shop's sessions,
+Every topic posts to `/webhooks`. The route only authenticates the request and hands the
+verified event to `handleWebhook` in `app/lib/webhook-handlers.server.ts`. That maps the topic to
+an action through `actionForTopic` in `app/lib/webhook-topics.ts`, a plain lookup, and runs it
+against a small `WebhookStore` interface, so every branch is unit tested with a fake store instead
+of Prisma or the authenticator. `app/uninstalled` deletes the shop's sessions,
 `app/scopes_update` writes the new scope list onto stored sessions, `shop/redact` deletes the
 shop's settings and sessions, and the customer compliance topics are acknowledged because the
-starter stores no customer data. Unknown topics are logged and acknowledged with a 200. A
-processing failure returns 500 so Shopify retries the delivery. Topics are subscribed once, in
+starter stores no customer data. `shop/redact` deletes in one transaction so a failure cannot
+leave half the shop's rows behind. A scopes payload without a string list is ignored rather than
+written as a broken scope. Because Shopify's HMAC covers the body but not the shop or topic
+headers, the two deleting topics first check that the signed body names the header's shop; a
+mismatch is logged and acknowledged without deleting anything. Unknown topics are logged and
+acknowledged with a 200. A processing failure returns 500, in the standard error shape, so
+Shopify retries the delivery. Topics are subscribed once, in
 `shopify.app.toml`. The config used to also register them per shop in `afterAuth`, which could
 deliver each event twice, so that path was removed.
 
