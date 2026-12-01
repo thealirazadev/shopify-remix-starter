@@ -49,7 +49,7 @@ export default async function handleRequest(
         onError(error) {
           didError = true;
           logger.error("unhandled render error", {
-            error: error instanceof Error ? error.message : String(error),
+            error,
           });
         },
       },
