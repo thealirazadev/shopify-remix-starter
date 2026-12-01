@@ -8,23 +8,28 @@ datasource db {
 }
 
 // Required by the Prisma session storage adapter. Fields match the adapter's
-// expected shape; do not rename them.
+// expected shape; do not rename them. The adapter writes every column below on
+// each storeSession call (refreshToken and refreshTokenExpires included, as
+// null for non-expiring tokens), so a missing column makes every install fail.
+// app/lib/session-schema.test.ts checks this list against the adapter.
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
 }
 
 // Small example model demonstrating a per-shop settings record read and
