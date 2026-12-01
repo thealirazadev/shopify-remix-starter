@@ -11,14 +11,14 @@ All JSON error responses (loaders/actions returning errors, webhook failures, bi
   "error": {
     "code": "INVALID_INPUT",
     "message": "Label must be 100 characters or fewer.",
-    "requestId": "req_9f2c1a"
+    "requestId": "req_3b241101-e2bb-4255-8caf-4136c566a962"
   }
 }
 ```
 
 - `code` — stable machine-readable string (`UNAUTHENTICATED`, `INVALID_INPUT`, `NOT_FOUND`, `UPSTREAM_ERROR`, `INTERNAL`).
 - `message` — short, friendly, safe to show a user. Never contains a stack trace or secret.
-- `requestId` — correlates the user-facing error with the detailed server log line.
+- `requestId` — correlates the user-facing error with the detailed server log line. Always `req_` followed by a random v4 UUID (`crypto.randomUUID`), so ids from different requests do not collide.
 
 Detailed diagnostics (stack, GraphQL `userErrors`, upstream status) are logged via `logger.server.ts`, never returned.
 
