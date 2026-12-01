@@ -30,6 +30,11 @@ model Session {
   emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+
+  // The adapter's findSessionsByShop and the uninstall and shop/redact
+  // webhooks all look sessions up by shop; without this index each of those
+  // is a full table scan.
+  @@index([shop])
 }
 
 // Small example model demonstrating a per-shop settings record read and
