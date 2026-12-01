@@ -18,8 +18,21 @@ describe("isTestBilling", () => {
     expect(isTestBilling({ NODE_ENV: "development", BILLING_TEST: "false" })).toBe(false);
   });
 
-  it("ignores a BILLING_TEST value that is neither true nor false", () => {
-    expect(isTestBilling({ NODE_ENV: "production", BILLING_TEST: "yes" })).toBe(false);
+  it("accepts true and false in any case and with surrounding whitespace", () => {
+    expect(isTestBilling({ NODE_ENV: "production", BILLING_TEST: " TRUE " })).toBe(true);
+    expect(isTestBilling({ NODE_ENV: "development", BILLING_TEST: "False" })).toBe(false);
+  });
+
+  it("treats a blank BILLING_TEST as unset", () => {
     expect(isTestBilling({ NODE_ENV: "development", BILLING_TEST: "" })).toBe(true);
+    expect(isTestBilling({ NODE_ENV: "production", BILLING_TEST: "  " })).toBe(false);
+  });
+
+  it("falls back to test charges for an unrecognised BILLING_TEST value", () => {
+    // A production deploy with BILLING_TEST=1 or yes meant "test"; it used to
+    // be ignored, which created real charges.
+    for (const value of ["yes", "1", "ture"]) {
+      expect(isTestBilling({ NODE_ENV: "production", BILLING_TEST: value })).toBe(true);
+    }
   });
 });

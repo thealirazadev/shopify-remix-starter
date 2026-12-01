@@ -11,12 +11,17 @@ embedded apps. Sessions are stored through the official Prisma adapter, and the 
 keeps the field names that adapter expects. These are the parts of a Shopify app that are easy
 to get subtly wrong, so the starter's job is to wire them correctly and get out of the way.
 
-## 2. Fail fast on missing configuration
+## 2. Fail fast on missing or malformed configuration
 
-`app/lib/env.server.ts` checks `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SCOPES`,
-`SHOPIFY_APP_URL`, and `DATABASE_URL` when it is imported and throws one readable error naming
-every missing variable. `shopify.server.ts` imports it on its first line, so the server refuses
-to start instead of failing later inside OAuth with an opaque error. Because the check has
+`app/lib/env.server.ts` runs `validateEnv` from `app/lib/env.ts` when it is imported and throws
+one readable error listing every problem. It checks that `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`,
+`SCOPES`, `SHOPIFY_APP_URL`, and `DATABASE_URL` are set and not blank, that the app URL is an
+absolute `https` URL (or `http` on a local host), that `SCOPES` names at least one scope, and that
+`BILLING_ENABLED` and `BILLING_TEST` are `true`, `false` or unset. The flags used to be compared
+with `=== "true"`, so `BILLING_ENABLED=1` or `TRUE` silently left the paid route open and
+`BILLING_TEST=yes` on a production deploy created real charges; a value the app does not
+understand now stops it from starting. `shopify.server.ts` imports the check on its first line,
+so the server refuses to start instead of failing later inside OAuth with an opaque error. Because the check has
 already run, the non-null assertions in the `shopifyApp()` config are safe.
 
 ## 3. Billing is a scaffold that never charges by default
@@ -34,13 +39,20 @@ store without forcing a subscription.
 
 ## 4. One webhook endpoint with a pure dispatch table
 
-Every topic posts to `/webhooks`. The route maps the topic to an action through `actionForTopic`
-in `app/lib/webhook-topics.ts`, a plain lookup kept out of the route so it can be unit tested
-without mocking Prisma or the authenticator. `app/uninstalled` deletes the shop's sessions,
+Every topic posts to `/webhooks`. The route only authenticates the request and hands the
+verified event to `handleWebhook` in `app/lib/webhook-handlers.server.ts`. That maps the topic to
+an action through `actionForTopic` in `app/lib/webhook-topics.ts`, a plain lookup, and runs it
+against a small `WebhookStore` interface, so every branch is unit tested with a fake store instead
+of Prisma or the authenticator. `app/uninstalled` deletes the shop's sessions,
 `app/scopes_update` writes the new scope list onto stored sessions, `shop/redact` deletes the
 shop's settings and sessions, and the customer compliance topics are acknowledged because the
-starter stores no customer data. Unknown topics are logged and acknowledged with a 200. A
-processing failure returns 500 so Shopify retries the delivery. Topics are subscribed once, in
+starter stores no customer data. `shop/redact` deletes in one transaction so a failure cannot
+leave half the shop's rows behind. A scopes payload without a string list is ignored rather than
+written as a broken scope. Because Shopify's HMAC covers the body but not the shop or topic
+headers, the two deleting topics first check that the signed body names the header's shop; a
+mismatch is logged and acknowledged without deleting anything. Unknown topics are logged and
+acknowledged with a 200. A processing failure returns 500, in the standard error shape, so
+Shopify retries the delivery. Topics are subscribed once, in
 `shopify.app.toml`. The config used to also register them per shop in `afterAuth`, which could
 deliver each event twice, so that path was removed.
 
@@ -58,6 +70,15 @@ renders a friendly Polaris page with only the status line, never the error objec
 fields such as `shop`, `requestId`, or `topic`. The lint config allows only `console.warn` and
 `console.error`, so the logger routes info and warn lines through `console.warn` and errors
 through `console.error`, and no other module calls `console` directly.
+
+Callers pass a caught value as-is (`logger.error("...", { error })`). The logger serializes it
+to its name, message, stack, `cause` and own properties such as Prisma's `code`, which a plain
+`JSON.stringify` would turn into `{}`. It also turns BigInt values (`Session.userId`) into strings
+and circular references into `"[circular]"`, so a log call cannot throw and replace the original
+failure. Values under credential-like keys (`accessToken`, `authorization`, `cookie`, anything
+ending in `token`, `secret` or `password`) and Shopify token strings (`shpat_`, `shpss_`, ...)
+inside any text are written as `[redacted]`, and a field named `level`, `msg` or `time` is kept
+as `fields.<name>` rather than overwriting the real one.
 
 ## 7. Validate input in a pure function on the server
 

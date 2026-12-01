@@ -7,6 +7,7 @@ import { isbot } from "isbot";
 import { renderToPipeableStream } from "react-dom/server";
 
 import { logger } from "./lib/logger.server";
+import { applyDocumentSecurityHeaders } from "./lib/security-headers";
 import { addDocumentResponseHeaders } from "./shopify.server";
 
 export const streamTimeout = 5000;
@@ -19,6 +20,9 @@ export default async function handleRequest(
   _loadContext: AppLoadContext,
 ) {
   addDocumentResponseHeaders(request, responseHeaders);
+  // The package only sets frame-ancestors when the URL has a valid shop;
+  // this covers every other document (login form, error pages).
+  applyDocumentSecurityHeaders(responseHeaders);
   const userAgent = request.headers.get("user-agent");
   const callbackName = userAgent && isbot(userAgent) ? "onAllReady" : "onShellReady";
 
@@ -49,7 +53,7 @@ export default async function handleRequest(
         onError(error) {
           didError = true;
           logger.error("unhandled render error", {
-            error: error instanceof Error ? error.message : String(error),
+            error,
           });
         },
       },

@@ -8,17 +8,20 @@ import {
 } from "@shopify/shopify-app-remix/server";
 
 import db from "./db.server";
+import { parseBooleanFlag } from "./lib/env";
 
 // Billing is config-toggleable so the starter installs without forcing a
 // charge; see app/lib/billing.server.ts. Flip to true to require the demo
-// plan on the gated demo route.
-export const BILLING_ENABLED = process.env.BILLING_ENABLED === "true";
+// plan on the gated demo route. env.server.ts has already rejected any value
+// other than true/false (in any case), so a typo cannot quietly leave the
+// gate off.
+export const BILLING_ENABLED = parseBooleanFlag(process.env.BILLING_ENABLED) === true;
 
 const DEMO_PLAN = "Demo Monthly";
 
 const shopify = shopifyApp({
-  // assertRequiredEnv() (imported above) has already thrown at startup if any
-  // of these are missing, so the non-null assertions here are safe.
+  // env.server.ts (imported above) has already thrown at startup if any of
+  // these are missing or malformed, so the non-null assertions here are safe.
   apiKey: process.env.SHOPIFY_API_KEY!,
   apiSecretKey: process.env.SHOPIFY_API_SECRET!,
   apiVersion: ApiVersion.January25,

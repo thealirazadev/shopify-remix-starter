@@ -94,7 +94,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     logger.error("failed to load shop and products", {
       shop: session.shop,
       requestId,
-      error: error instanceof Error ? error.message : String(error),
+      error,
     });
 
     return json({
@@ -147,7 +147,7 @@ async function renameProduct(context: AdminContext, formData: FormData, requestI
     logger.error("failed to update product title", {
       shop: session.shop,
       requestId,
-      error: error instanceof Error ? error.message : String(error),
+      error,
     });
 
     return json(
@@ -194,7 +194,7 @@ export async function action({ request }: ActionFunctionArgs) {
     logger.error("failed to save shop setting", {
       shop: session.shop,
       requestId,
-      error: error instanceof Error ? error.message : String(error),
+      error,
     });
 
     return json(

@@ -1,21 +1,6 @@
-// Fails fast at startup if a required environment variable is missing, per
-// docs/architecture.md's "Required environment variables" table.
-const REQUIRED_VARS = [
-  "SHOPIFY_API_KEY",
-  "SHOPIFY_API_SECRET",
-  "SCOPES",
-  "SHOPIFY_APP_URL",
-  "DATABASE_URL",
-] as const;
+// Fails fast at startup on missing or malformed configuration, per
+// docs/architecture.md's "Required environment variables" table. The checks
+// themselves live in app/lib/env.ts so they can be tested without process.env.
+import { assertValidEnv } from "./env";
 
-export function assertRequiredEnv(): void {
-  const missing = REQUIRED_VARS.filter((name) => !process.env[name]);
-
-  if (missing.length > 0) {
-    throw new Error(
-      `Missing required environment variable(s): ${missing.join(", ")}. Copy .env.example to .env and fill in real values.`,
-    );
-  }
-}
-
-assertRequiredEnv();
+assertValidEnv(process.env);

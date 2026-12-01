@@ -11,14 +11,14 @@ All JSON error responses (loaders/actions returning errors, webhook failures, bi
   "error": {
     "code": "INVALID_INPUT",
     "message": "Label must be 100 characters or fewer.",
-    "requestId": "req_9f2c1a"
+    "requestId": "req_3b241101-e2bb-4255-8caf-4136c566a962"
   }
 }
 ```
 
 - `code` — stable machine-readable string (`UNAUTHENTICATED`, `INVALID_INPUT`, `NOT_FOUND`, `UPSTREAM_ERROR`, `INTERNAL`).
 - `message` — short, friendly, safe to show a user. Never contains a stack trace or secret.
-- `requestId` — correlates the user-facing error with the detailed server log line.
+- `requestId` — correlates the user-facing error with the detailed server log line. Always `req_` followed by a random v4 UUID (`crypto.randomUUID`), so ids from different requests do not collide.
 
 Detailed diagnostics (stack, GraphQL `userErrors`, upstream status) are logged via `logger.server.ts`, never returned.
 
@@ -42,18 +42,19 @@ Non-embedded shop-domain entry form for starting OAuth manually.
 ### `POST /webhooks` — `webhooks.tsx`
 Single endpoint for all webhook topics.
 - **Auth:** HMAC via `authenticate.webhook(request)`. Invalid HMAC returns `401` and is logged; no body processing occurs.
-- **Dispatch:** Switch on the verified `topic`. Unknown topics return `200` (acknowledged, no-op) and are logged at `warn`.
-- **Response:** Always `200` on success within the timeout; failures that should be retried return `500`.
+- **Dispatch:** The route passes the verified event to `handleWebhook` in `app/lib/webhook-handlers.server.ts`, which picks the action for the `topic`. Unknown topics return `200` (acknowledged, no-op) and are logged at `warn`. Every log line carries `shop`, `topic`, `webhookId` and `requestId`.
+- **Shop check:** The HMAC signs the body only, not the `X-Shopify-Shop-Domain` or `X-Shopify-Topic` headers. Before a topic deletes data, the handler checks that the signed body names the header's shop (`myshopify_domain` for `app/uninstalled`, `shop_domain` for `shop/redact`, compared case-insensitively). A delivery that fails the check is logged at `warn`, acknowledged with `200` (a retry cannot change a signed body) and changes nothing.
+- **Response:** `200` with an empty body once handled or deliberately ignored. A processing failure that should be retried returns `500` with the consistent error format: `{ "error": { "code": "INTERNAL", "message": "Webhook processing failed.", "requestId": "..." } }`.
 
 Topics, all subscribed in `shopify.app.toml` (nothing registers them per shop at install, so each event is delivered once):
 
 | Topic | Purpose | Handler action |
 | --- | --- | --- |
 | `APP_UNINSTALLED` (`app/uninstalled`) | Shop removed the app. | Delete all `Session` rows for the shop; log the uninstall. |
-| `APP_SCOPES_UPDATE` (`app/scopes_update`) | Granted scopes changed. | Update the stored session scope. |
+| `APP_SCOPES_UPDATE` (`app/scopes_update`) | Granted scopes changed. | Write the payload's `current` scope list onto the shop's sessions. A payload without a list of strings in `current` is logged at `warn` and acknowledged without a write. |
 | `CUSTOMERS_DATA_REQUEST` (`customers/data_request`) | GDPR data request. | Log and acknowledge; no PII stored by default. |
 | `CUSTOMERS_REDACT` (`customers/redact`) | GDPR delete customer. | Log and acknowledge; delete any customer-linked data if present. |
-| `SHOP_REDACT` (`shop/redact`) | GDPR delete shop, 48h after uninstall. | Delete any remaining shop data (`ShopSetting`, sessions). |
+| `SHOP_REDACT` (`shop/redact`) | GDPR delete shop, 48h after uninstall. | Delete any remaining shop data (`ShopSetting`, sessions) in one transaction. |
 
 ### Example payload — `app/uninstalled`
 
@@ -167,7 +168,7 @@ Variables: `{ "product": { "id": "gid://shopify/Product/1", "title": "New title"
 - Always inspect `userErrors`. A non-empty `userErrors` array is treated as `INVALID_INPUT` and its first message is surfaced to the user; the full array is logged.
 
 ## Billing (gated routes)
-- Gated routes call the billing helper (`billing.require` / `billing.check`) after `authenticate.admin`.
+- Gated routes authenticate with `authenticateWithBilling(request)` from `app/lib/billing.server.ts` instead of `authenticate.admin`, in the loader **and** the action. Remix runs an action without its loader on a form post or fetcher submit, so a loader-only check would let a shop without the plan call the action. `app/lib/billing-gate.test.ts` fails if a route that imports the billing helper still calls `authenticate.admin` directly.
 - A shop without an active subscription is redirected to Shopify's managed confirmation URL. On approval Shopify redirects back and the check passes.
 - Billing is config-toggleable so the starter installs without forcing a charge. Which routes are gated is stated in code comments and here; by default none are hard-gated in the starter (the scaffold shows the pattern on a demo route).
 - Billing requests are test charges unless `NODE_ENV=production`; `BILLING_TEST=true` or `false` decides explicitly (`app/lib/billing-mode.ts`).
