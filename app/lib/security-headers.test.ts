@@ -1,4 +1,4 @@
-import { ApiVersion, shopifyApp } from "@shopify/shopify-app-remix/server";
+import { ApiVersion, shopifyApp } from "@shopify/shopify-app-react-router/server";
 import { describe, expect, it } from "vitest";
 
 import { FALLBACK_FRAME_ANCESTORS, applyDocumentSecurityHeaders } from "./security-headers";
@@ -21,7 +21,6 @@ function packageDocumentHeaders() {
       deleteSessions: async () => true,
       findSessionsByShop: async () => [],
     },
-    future: { unstable_newEmbeddedAuthStrategy: true },
   });
 
   return (url: string) => {

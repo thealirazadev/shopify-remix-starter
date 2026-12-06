@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { Session } from "@shopify/shopify-app-remix/server";
+import { Session } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import { describe, expect, it, vi } from "vitest";
 

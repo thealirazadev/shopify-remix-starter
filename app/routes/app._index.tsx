@@ -1,6 +1,5 @@
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
-import { json } from "@remix-run/node";
-import { Form, useActionData, useFetcher, useLoaderData, useNavigation } from "@remix-run/react";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { data, Form, useActionData, useFetcher, useLoaderData, useNavigation } from "react-router";
 import {
   Banner,
   BlockStack,
@@ -84,12 +83,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     const setting = await db.shopSetting.findUnique({ where: { shop: session.shop } });
 
-    return json({
+    return {
       shopName: body.data.shop.name,
       products: body.data.products.edges.map((edge) => edge.node),
       label: setting?.label ?? "",
       error: null as null | { code: string; message: string; requestId: string },
-    });
+    };
   } catch (error) {
     logger.error("failed to load shop and products", {
       shop: session.shop,
@@ -97,12 +96,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
       error,
     });
 
-    return json({
+    return {
       shopName: "",
       products: [],
       label: "",
       error: apiError("UPSTREAM_ERROR", "Could not load shop data. Try again.", requestId).error,
-    });
+    };
   }
 }
 
@@ -114,7 +113,7 @@ async function renameProduct(context: AdminContext, formData: FormData, requestI
   );
 
   if (!input.ok) {
-    return json(
+    return data(
       { ok: false as const, intent: "renameProduct" as const, fieldError: input.message },
       { status: 400 },
     );
@@ -136,13 +135,13 @@ async function renameProduct(context: AdminContext, formData: FormData, requestI
         errors: body.errors ?? [],
       });
 
-      return json(
+      return data(
         { ok: false as const, intent: "renameProduct" as const, fieldError: outcome.message },
         { status: outcome.code === "INVALID_INPUT" ? 400 : 502 },
       );
     }
 
-    return json({ ok: true as const, intent: "renameProduct" as const, product: outcome.product });
+    return { ok: true as const, intent: "renameProduct" as const, product: outcome.product };
   } catch (error) {
     logger.error("failed to update product title", {
       shop: session.shop,
@@ -150,7 +149,7 @@ async function renameProduct(context: AdminContext, formData: FormData, requestI
       error,
     });
 
-    return json(
+    return data(
       {
         ok: false as const,
         intent: "renameProduct" as const,
@@ -176,7 +175,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const validation = validateLabel(rawLabel);
 
   if (!validation.valid) {
-    return json(
+    return data(
       { ok: false as const, intent: "saveLabel" as const, fieldError: validation.message },
       { status: 400 },
     );
@@ -189,7 +188,7 @@ export async function action({ request }: ActionFunctionArgs) {
       create: { shop: session.shop, label },
     });
 
-    return json({ ok: true as const, intent: "saveLabel" as const, label });
+    return { ok: true as const, intent: "saveLabel" as const, label };
   } catch (error) {
     logger.error("failed to save shop setting", {
       shop: session.shop,
@@ -197,7 +196,7 @@ export async function action({ request }: ActionFunctionArgs) {
       error,
     });
 
-    return json(
+    return data(
       {
         ok: false as const,
         intent: "saveLabel" as const,
@@ -210,7 +209,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
 /**
  * One product's title with its own fetcher, so saving a title neither touches
- * the label form's state nor navigates. Remix revalidates the loader after the
+ * the label form's state nor navigates. React Router revalidates the loader after the
  * write, so the list shows what Shopify stored.
  */
 function ProductTitleForm({ product }: { product: { id: string; title: string; status: string } }) {

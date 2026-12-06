@@ -5,7 +5,7 @@ import {
   AppDistribution,
   BillingInterval,
   shopifyApp,
-} from "@shopify/shopify-app-remix/server";
+} from "@shopify/shopify-app-react-router/server";
 
 import db from "./db.server";
 import { parseBooleanFlag } from "./lib/env";
@@ -48,9 +48,7 @@ const shopify = shopifyApp({
   // Webhook subscriptions live in shopify.app.toml only (app-specific
   // subscriptions, applied by `shopify app deploy`). Registering the same
   // topics per shop in afterAuth as well would deliver each event twice.
-  future: {
-    unstable_newEmbeddedAuthStrategy: true,
-  },
+  // Token exchange (the embedded auth strategy) is the package default.
 });
 
 export const DEMO_BILLING_PLAN = DEMO_PLAN;

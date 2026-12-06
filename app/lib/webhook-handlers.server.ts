@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { json } from "@remix-run/node";
 
 import { apiError, newRequestId } from "~/lib/errors";
 import { logger as defaultLogger } from "~/lib/logger.server";
@@ -162,7 +161,7 @@ export async function handleWebhook(
       error: error instanceof Error ? error.message : String(error),
     });
 
-    return json(apiError("INTERNAL", "Webhook processing failed.", requestId), {
+    return Response.json(apiError("INTERNAL", "Webhook processing failed.", requestId), {
       status: 500,
     });
   }

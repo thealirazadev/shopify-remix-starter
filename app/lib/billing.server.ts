@@ -20,7 +20,7 @@ const gateConfig: BillingGateConfig<typeof DEMO_BILLING_PLAN> = {
 
 /**
  * authenticate.admin plus the billing gate. Use it in BOTH the loader and the
- * action of a gated route: Remix runs an action without its loader, so a
+ * action of a gated route: React Router runs an action without its loader, so a
  * loader-only check lets form posts and fetcher submits skip billing.
  */
 export const authenticateWithBilling = createBillingAuthenticator(

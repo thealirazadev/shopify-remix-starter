@@ -1,7 +1,7 @@
 // The billing gate, kept free of the Shopify config import so it can be unit
 // tested with fakes. app/lib/billing.server.ts wires it to the real app.
 //
-// Remix runs a route's action on its own for every form post or fetcher
+// React Router runs a route's action on its own for every form post or fetcher
 // submit; the loader does not run first. A route that checks billing only in
 // its loader therefore lets a shop without a subscription call the action
 // directly. Gated routes should authenticate through authenticateWithBilling

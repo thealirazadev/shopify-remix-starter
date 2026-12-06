@@ -1,6 +1,5 @@
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
-import { json } from "@remix-run/node";
-import { useFetcher } from "@remix-run/react";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useFetcher } from "react-router";
 import { Banner, BlockStack, Button, Card, Layout, Page, Text } from "@shopify/polaris";
 
 import { authenticateWithBilling } from "~/lib/billing.server";
@@ -9,20 +8,20 @@ import { authenticateWithBilling } from "~/lib/billing.server";
 // disabled (default). Set BILLING_ENABLED=true to require the demo plan;
 // shops without it are redirected to the managed confirmation URL.
 //
-// The loader and the action both go through authenticateWithBilling. Remix
+// The loader and the action both go through authenticateWithBilling. React Router
 // runs the action on its own for a form post or fetcher submit, so gating
 // only the loader would let a shop without the plan call the action directly.
 export async function loader({ request }: LoaderFunctionArgs) {
   await authenticateWithBilling(request);
 
-  return json({});
+  return {};
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const { session } = await authenticateWithBilling(request);
 
   // Stand-in for a paid feature's write. Replace with the real work.
-  return json({ ok: true as const, shop: session.shop });
+  return { ok: true as const, shop: session.shop };
 }
 
 export default function BillingDemo() {
