@@ -168,7 +168,7 @@ Variables: `{ "product": { "id": "gid://shopify/Product/1", "title": "New title"
 - Always inspect `userErrors`. A non-empty `userErrors` array is treated as `INVALID_INPUT` and its first message is surfaced to the user; the full array is logged.
 
 ## Billing (gated routes)
-- Gated routes authenticate with `authenticateWithBilling(request)` from `app/lib/billing.server.ts` instead of `authenticate.admin`, in the loader **and** the action. Remix runs an action without its loader on a form post or fetcher submit, so a loader-only check would let a shop without the plan call the action. `app/lib/billing-gate.test.ts` fails if a route that imports the billing helper still calls `authenticate.admin` directly.
+- Gated routes authenticate with `authenticateWithBilling(request)` from `app/lib/billing.server.ts` instead of `authenticate.admin`, in the loader **and** the action. React Router runs an action without its loader on a form post or fetcher submit, so a loader-only check would let a shop without the plan call the action. `app/lib/billing-gate.test.ts` fails if a route that imports the billing helper still calls `authenticate.admin` directly.
 - A shop without an active subscription is redirected to Shopify's managed confirmation URL. On approval Shopify redirects back and the check passes.
 - Billing is config-toggleable so the starter installs without forcing a charge. Which routes are gated is stated in code comments and here; by default none are hard-gated in the starter (the scaffold shows the pattern on a demo route).
 - Billing requests are test charges unless `NODE_ENV=production`; `BILLING_TEST=true` or `false` decides explicitly (`app/lib/billing-mode.ts`).

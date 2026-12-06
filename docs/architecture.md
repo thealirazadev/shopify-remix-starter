@@ -4,7 +4,7 @@
 
 The end-to-end lifecycle of the app:
 
-1. **Install / OAuth** — A merchant opens the app from the Partner preview link or the App Store listing. `@shopify/shopify-app-remix` handles the OAuth handshake: it redirects to Shopify's authorization screen, receives the callback, exchanges the code for an access token, and stores a session.
+1. **Install / OAuth** — A merchant opens the app from the Partner preview link or the App Store listing. `@shopify/shopify-app-react-router` handles the install: for the embedded app it exchanges the App Bridge session token for an access token (token exchange), and the non-embedded login route falls back to the OAuth redirect and callback. Either way it stores a session.
 2. **Session storage** — The session (shop domain, access token, scopes, expiry) is written to the database through the Prisma session storage adapter. Subsequent requests read this session to authenticate Admin API calls.
 3. **Embedded app** — After install, the app loads inside Shopify Admin as an embedded app. App Bridge frames it; Polaris provides the UI. Every embedded route authenticates the incoming request with `authenticate.admin(request)`, which validates the session token (JWT) issued by App Bridge.
 4. **Admin API** — Authenticated loaders and actions call the Admin GraphQL API using the session's access token to read and write shop data.
@@ -16,12 +16,13 @@ The end-to-end lifecycle of the app:
 ```
 shopify-remix-starter/
   app/
-    entry.server.tsx            Remix server entry (adds security headers for embedding)
-    root.tsx                    App Bridge + Polaris AppProvider setup
+    entry.server.tsx            Server entry (adds security headers for embedding)
+    root.tsx                    Document shell, Polaris styles, error boundary
+    routes.ts                   File-based route config (flatRoutes)
     routes/
       _index/
         route.tsx               Landing/redirect route (non-embedded entry)
-      app.tsx                   Embedded layout: authenticate.admin, Polaris frame, nav
+      app.tsx                   Embedded layout: authenticate.admin, App Bridge + Polaris providers, nav
       app._index.tsx            Sample admin page (products query, productUpdate, label save)
       app.additional.tsx        Second embedded route (demonstrates App Bridge nav)
       auth.$.tsx                OAuth begin/callback catch-all (shopify.authenticate)
@@ -55,11 +56,11 @@ shopify-remix-starter/
 
 ## Tech stack with rationale
 
-- **Remix (Vite) + TypeScript** — Remix's loader/action model maps cleanly to Shopify's request-per-page auth. `@shopify/shopify-app-remix` is built for it. Vite gives fast dev and is the current Shopify template default. TypeScript catches integration mistakes early.
-- **@shopify/shopify-app-remix** — Official adapter. Handles OAuth, session token validation, webhook verification, and billing. Avoids reimplementing security-critical code.
+- **React Router 7 (framework mode, Vite) + TypeScript** — The loader/action model maps cleanly to Shopify's request-per-page auth, and it is the framework Shopify's current app template uses. `@shopify/shopify-app-react-router` is built for it. Vite gives fast dev and is the current Shopify template default. TypeScript catches integration mistakes early.
+- **@shopify/shopify-app-react-router** — Official adapter. Handles OAuth, session token validation, webhook verification, and billing. Avoids reimplementing security-critical code.
 - **@shopify/polaris** — Shopify's design system. Using it keeps the app visually consistent with Admin and satisfies App Store review expectations. No custom theme.
 - **@shopify/app-bridge-react** — Required to run embedded: framing, navigation, resource pickers, and session token issuance.
-- **Prisma + SQLite** — Prisma's session storage adapter is first-class in the Shopify Remix package. SQLite keeps local dev zero-setup. Prisma fixes the database provider in `prisma/schema.prisma` (`sqlite` here), so moving to PostgreSQL or MySQL means changing that provider and regenerating the migrations; changing `DATABASE_URL` alone does not switch engines.
+- **Prisma + SQLite** — Prisma's session storage adapter is first-class in the Shopify app package. SQLite keeps local dev zero-setup. Prisma fixes the database provider in `prisma/schema.prisma` (`sqlite` here), so moving to PostgreSQL or MySQL means changing that provider and regenerating the migrations; changing `DATABASE_URL` alone does not switch engines.
 - **Shopify CLI** — Manages tunneling, environment injection, and `shopify.app.toml` sync during local dev, so contributors do not configure ngrok by hand.
 - **Node runtime** — Broad hosting support and the runtime the Shopify packages target.
 
@@ -104,14 +105,14 @@ model ShopSetting {
 
 - **Session/auth state** — Database (`Session` table) via Prisma. This is the source of truth for access tokens and scopes. There is no in-memory session cache.
 - **App/feature state** — Database (`ShopSetting` and future models), keyed by shop domain.
-- **UI/request state** — Held in Remix loaders/actions per request; the client holds only transient form state. No client-side global store is introduced.
+- **UI/request state** — Held in route loaders/actions per request; the client holds only transient form state. No client-side global store is introduced.
 - **Config** — Environment variables (see below) and `shopify.app.toml` for CLI-managed app settings.
 - **Shop data of record** — Lives in Shopify, accessed on demand through the Admin GraphQL API; not mirrored locally except where a feature explicitly needs it.
 
 ## External dependencies
 
 - **Shopify Admin GraphQL API** — Primary data source for shop, products, and mutations.
-- **Shopify OAuth + billing endpoints** — Handled through `@shopify/shopify-app-remix`.
+- **Shopify OAuth + billing endpoints** — Handled through `@shopify/shopify-app-react-router`.
 - **Shopify CLI tunneling service** — Local development only.
 - **Database** — SQLite, through Prisma. See the provider note above before pointing it at another engine.
 

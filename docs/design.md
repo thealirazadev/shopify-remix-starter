@@ -35,7 +35,7 @@ Non-embedded, shown only when starting OAuth outside Admin.
 - `Text` for instructions.
 
 ### Error and empty states
-- Remix `ErrorBoundary` renders a Polaris `Page` + `Banner` (tone `critical`) with a friendly message and a way back.
+- The route `ErrorBoundary` renders a Polaris `Page` + `Banner` (tone `critical`) with a friendly message and a way back.
 - Empty data (no products, no setting yet) renders Polaris `EmptyState` with guidance, not a blank card.
 
 ## Component states

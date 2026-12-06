@@ -6,9 +6,9 @@ The starter favors a small, reliable set of automated checks plus disciplined ma
 
 ### Automated
 - **Type checking** — `tsc` catches integration mistakes at the boundary with the Shopify and Prisma types. Treated as a required gate.
-- **Lint** — ESLint with the Shopify config enforces conventions and catches common React/Remix mistakes.
+- **Lint** — ESLint with the Shopify config enforces conventions and catches common React and React Router mistakes.
 - **Unit tests**: Vitest for pure functions: label validation (`validate-label.test.ts`), product title input and `productUpdate` response mapping (`product-title.test.ts`), the test-charge decision (`billing-mode.test.ts`), the error-formatting helper (`errors.test.ts`), the webhook topic dispatch mapping (`webhook-topics.test.ts`), and the webhook handlers against a fake store (`webhook-handlers.server.test.ts`). Mock Prisma and the Shopify `admin` client at the boundary; do not hit the network.
-- **Build** — `vite build` (via `remix vite:build`) must succeed; a broken build blocks the feature.
+- **Build** — `react-router build` must succeed; a broken build blocks the feature.
 
 ### Manual QA
 - Use a Shopify development store and the Shopify CLI (`npm run dev`) for OAuth, embedding, and webhook testing.
@@ -23,7 +23,7 @@ The starter favors a small, reliable set of automated checks plus disciplined ma
 npm run lint        # ESLint (Shopify config)
 npm run typecheck   # tsc --noEmit
 npm run test        # Vitest, run once (CI mode)
-npm run build       # remix vite:build
+npm run build       # react-router build
 ```
 
 Database setup used by tests and local runs:

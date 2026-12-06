@@ -3,11 +3,10 @@
 ## 1. Let the Shopify package own auth, sessions, and HMAC
 
 OAuth, session token validation, and webhook signature checks all come from
-`@shopify/shopify-app-remix`; nothing in the app hand-writes them. Every embedded loader and
+`@shopify/shopify-app-react-router`; nothing in the app hand-writes them. Every embedded loader and
 action starts with `authenticate.admin(request)`, and the webhook route starts with
-`authenticate.webhook(request)`, which rejects a bad signature before any app code runs. The app
-opts into `unstable_newEmbeddedAuthStrategy`, the package's token-exchange install flow for
-embedded apps. Sessions are stored through the official Prisma adapter, and the `Session` model
+`authenticate.webhook(request)`, which rejects a bad signature before any app code runs. Embedded
+installs use token exchange, which is the package default. Sessions are stored through the official Prisma adapter, and the `Session` model
 keeps the field names that adapter expects. These are the parts of a Shopify app that are easy
 to get subtly wrong, so the starter's job is to wire them correctly and get out of the way.
 
@@ -100,15 +99,22 @@ ESLint 8.57.1, which supports both formats, rather than changing either pinned v
 leftover `--ext` flag from the old config style was rejected by flat config and has been removed
 from the `lint` script. A few plugin defaults are turned off, each with its reason in the config:
 the React-in-scope rules (the app uses the automatic JSX runtime), Shopify's internal i18n JSX
-rules (the starter renders plain English), `import/extensions` (`.server.ts` is a Remix naming
-convention), naming-convention (keys such as `v3_singleFetch` come from third-party APIs), and
-the Node built-ins check (Node 18.20+ has stable `fetch`, `Request`, and `Response`).
+rules (the starter renders plain English), `import/extensions` (`.server.ts` is a React Router naming
+convention), naming-convention (some keys come from third-party APIs), and the Node built-ins
+check (Node 22 has stable `fetch`, `Request`, and `Response`).
 
 ## 10. GraphQL, Polaris, and pinned versions
 
 New code reads shop data with the Admin GraphQL API only, pinned to API version 2025-01, and the
 UI uses Polaris components and App Bridge navigation with no other UI framework. Dependencies are
 pinned to exact versions with the lockfile committed. Vulnerable transitive packages are forced to
-patched versions through `overrides`. `turbo-stream` is left at 2.4.1 on purpose: its patched
-3.x line changes `decode` to return the value directly, which breaks Remix 2 single fetch, enabled
-here through `v3_singleFetch`. The real fix is a move to React Router 7.
+patched versions through `overrides`.
+
+## 11. React Router 7 instead of Remix 2
+
+Remix 2 is in maintenance and its Shopify adapter pinned an old `turbo-stream` that could not take
+its security fix. The app runs on React Router 7 in framework mode with
+`@shopify/shopify-app-react-router`, keeping the flat file routes through `app/routes.ts` so every
+URL stays the same. The adapter's `AppProvider` now loads App Bridge and Polaris web components
+only, so `app/routes/app.tsx` nests Polaris React's own `AppProvider` inside it for the existing
+pages. The repository keeps its name so existing clones and links keep working.
