@@ -112,8 +112,8 @@ patched versions through `overrides`.
 
 ## 11. React Router 7 instead of Remix 2
 
-Remix 2 is in maintenance and its Shopify adapter pinned an old `turbo-stream` that could not take
-its security fix. The app runs on React Router 7 in framework mode with
+Remix 2 is in maintenance and pins an old `turbo-stream` that could not take its security
+fix. The app runs on React Router 7 in framework mode with
 `@shopify/shopify-app-react-router`, keeping the flat file routes through `app/routes.ts` so every
 URL stays the same. The adapter's `AppProvider` now loads App Bridge and Polaris web components
 only, so `app/routes/app.tsx` nests Polaris React's own `AppProvider` inside it for the existing
