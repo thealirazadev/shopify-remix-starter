@@ -6,7 +6,7 @@ OAuth, session token validation, and webhook signature checks all come from
 `@shopify/shopify-app-react-router`; nothing in the app hand-writes them. Every embedded loader and
 action starts with `authenticate.admin(request)`, and the webhook route starts with
 `authenticate.webhook(request)`, which rejects a bad signature before any app code runs. Embedded
-installs use token exchange, which is the package default. Sessions are stored through the official Prisma adapter, and the `Session` model
+installs use token exchange, which is the package default. Offline tokens are the expiring kind (`future.expiringOfflineAccessTokens`), which Shopify requires for apps created on or after 2026-12-01; the package saves the refresh token with the session and renews the access token before it expires. Sessions are stored through the official Prisma adapter, and the `Session` model
 keeps the field names that adapter expects. These are the parts of a Shopify app that are easy
 to get subtly wrong, so the starter's job is to wire them correctly and get out of the way.
 
