@@ -30,7 +30,12 @@ Declaring it conditionally made the package's generic types collapse, so the pla
 config and the decision lives in one place: `requireActiveSubscription` in
 `app/lib/billing.server.ts` returns immediately unless `BILLING_ENABLED` is `"true"`. When
 enabled it calls `billing.require` and redirects a shop without the plan to Shopify's managed
-confirmation page. The demo route `app.billing-demo.tsx` shows the pattern. Whether a request is a
+confirmation page. Routes take the gate through `authenticateWithBilling(request)`, which wraps
+`authenticate.admin`, and call it in the action as well as the loader: React Router runs an action
+on its own for a form post or fetcher submit, so a loader-only check let a shop without the plan
+call the action. `app/lib/billing-gate.test.ts` fails if a route that imports the billing helper
+still calls `authenticate.admin` directly. The demo route `app.billing-demo.tsx` shows the
+pattern. Whether a request is a
 test charge comes from `isTestBilling` in `app/lib/billing-mode.ts`: test unless `NODE_ENV` is
 `production`, with `BILLING_TEST=true` or `false` overriding either way. It used to be hard-coded
 to `isTest: true`, which meant a deployed app could never charge. The starter installs on any

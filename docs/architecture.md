@@ -9,7 +9,7 @@ The end-to-end lifecycle of the app:
 3. **Embedded app** — After install, the app loads inside Shopify Admin as an embedded app. App Bridge frames it; Polaris provides the UI. Every embedded route authenticates the incoming request with `authenticate.admin(request)`, which validates the session token (JWT) issued by App Bridge.
 4. **Admin API** — Authenticated loaders and actions call the Admin GraphQL API using the session's access token to read and write shop data.
 5. **Webhooks** — Topics are subscribed in `shopify.app.toml` (app-specific subscriptions, applied by `shopify app deploy`); nothing registers them again per shop after OAuth, so each event arrives once. Shopify sends webhooks (topic + HMAC-signed body) to the app's webhook route. The handler verifies the HMAC, then dispatches by topic. `app/uninstalled` triggers session cleanup. Compliance topics are handled for App Store eligibility.
-6. **Billing** — Gated routes check for an active subscription via the billing helper. Shops without one are sent to a managed confirmation URL; on approval Shopify redirects back and the check passes.
+6. **Billing** — Gated routes authenticate with `authenticateWithBilling(request)` instead of `authenticate.admin(request)`, in the loader and in the action, since React Router runs an action without its loader on a form post or fetcher submit. When billing is enabled, a shop without an active subscription is sent to a managed confirmation URL; on approval Shopify redirects back and the check passes.
 
 ## Folder and file tree
 
@@ -25,6 +25,7 @@ shopify-remix-starter/
       app.tsx                   Embedded layout: authenticate.admin, App Bridge + Polaris providers, nav
       app._index.tsx            Sample admin page (products query, productUpdate, label save)
       app.additional.tsx        Second embedded route (demonstrates App Bridge nav)
+      app.billing-demo.tsx      Billing-gated demo route (loader and action both gated)
       auth.$.tsx                OAuth begin/callback catch-all (shopify.authenticate)
       auth.login/
         route.tsx               Login form for non-embedded OAuth start
@@ -33,24 +34,29 @@ shopify-remix-starter/
                                 billing config (webhook subscriptions are in shopify.app.toml)
     db.server.ts                Prisma client singleton
     lib/
-      logger.server.ts          Structured logger (JSON lines)
-      errors.ts                 Shared error shape + helpers
+      env.ts                    Environment validation (pure); env.server.ts runs it on import
+      logger.server.ts          Structured logger (JSON lines) with credential redaction
+      errors.ts                 Shared error shape + request ids
       product-title.ts          Title input parsing + productUpdate response mapping (pure)
+      validate-label.ts         Label input validation (pure)
+      security-headers.ts       frame-ancestors CSP for documents
+      webhook-topics.ts         Topic -> action lookup (pure)
+      webhook-handlers.server.ts  Webhook actions against a small store interface
+      billing-gate.ts           Billing gate and authenticator wrapper, tested with fakes
       billing-mode.ts           Test-charge decision from NODE_ENV / BILLING_TEST (pure)
-      billing.server.ts         requireActiveSubscription gate
+      billing.server.ts         authenticateWithBilling (loader and action gate)
   prisma/
     schema.prisma               Session model + ShopSetting example model
     migrations/                 Generated migrations (never hand-edited)
     dev.sqlite                  Local dev database (gitignored)
   docs/                         Planning and handoff documentation
-  public/                       Static assets
   .env.example                  Environment variable template
   package.json
   package-lock.json             Committed lockfile (pinned versions)
   tsconfig.json
   vite.config.ts
   shopify.app.toml              Shopify CLI app config (scopes, URLs, webhooks)
-  .eslintrc.cjs                 ESLint with Shopify config
+  eslint.config.js              ESLint flat config with Shopify rules
   .prettierrc                   Prettier config
 ```
 
