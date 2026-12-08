@@ -110,6 +110,21 @@ describe("formatLogLine", () => {
     expect(line).toContain(`shpat_${REDACTED}`);
   });
 
+  it("redacts refresh tokens embedded in text", () => {
+    // Expiring offline access tokens come with a shprt_ refresh token, which
+    // can mint new access tokens for 90 days.
+    const token = `shprt_${"z9".repeat(16)}`;
+    const line = formatLogLine(
+      "error",
+      "refresh failed",
+      { error: new Error(`body ${token}`) },
+      NOW,
+    );
+
+    expect(line).not.toContain(token);
+    expect(line).toContain(`shprt_${REDACTED}`);
+  });
+
   it("truncates very deep values", () => {
     let deep: Record<string, unknown> = { leaf: true };
 

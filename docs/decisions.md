@@ -80,7 +80,7 @@ to its name, message, stack, `cause` and own properties such as Prisma's `code`,
 `JSON.stringify` would turn into `{}`. It also turns BigInt values (`Session.userId`) into strings
 and circular references into `"[circular]"`, so a log call cannot throw and replace the original
 failure. Values under credential-like keys (`accessToken`, `authorization`, `cookie`, anything
-ending in `token`, `secret` or `password`) and Shopify token strings (`shpat_`, `shpss_`, ...)
+ending in `token`, `secret` or `password`) and Shopify token strings (`shpat_`, `shprt_` refresh tokens, `shpss_`, ...)
 inside any text are written as `[redacted]`, and a field named `level`, `msg` or `time` is kept
 as `fields.<name>` rather than overwriting the real one.
 

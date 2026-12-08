@@ -37,9 +37,11 @@ const SENSITIVE_KEYS = new Set([
 ]);
 const SENSITIVE_SUFFIXES = ["token", "secret", "password", "passwd"];
 
-// Shopify access tokens and app secrets: shpat_ (Admin API access token),
-// shpca_ (custom app), shppa_ (legacy private app), shpss_ (shared secret).
-const SHOPIFY_TOKEN = /\b(shp(?:at|ca|pa|ss)_)[A-Za-z0-9]+/g;
+// Shopify access tokens and app secrets: shpat_ (Admin API access token,
+// online or offline), shprt_ (refresh token of an expiring offline token),
+// shpca_ (custom app), shppa_ (legacy private app or delegate token), shpss_
+// (shared secret).
+const SHOPIFY_TOKEN = /\b(shp(?:at|rt|ca|pa|ss)_)[A-Za-z0-9]+/g;
 
 export function isSensitiveKey(key: string): boolean {
   const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
