@@ -94,6 +94,9 @@ model Session {
   emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+
+  // Sessions are looked up and deleted by shop (adapter, uninstall, shop/redact).
+  @@index([shop])
 }
 
 // Small example model demonstrating a per-shop settings record read and written
