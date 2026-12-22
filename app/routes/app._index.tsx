@@ -15,7 +15,7 @@ import {
 import { useState } from "react";
 
 import db from "~/db.server";
-import { apiError, newRequestId } from "~/lib/errors";
+import { apiError, newRequestId, rethrowResponse } from "~/lib/errors";
 import { logger } from "~/lib/logger.server";
 import type { UpdateProductTitleResponse } from "~/lib/product-title";
 import {
@@ -90,6 +90,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       error: null as null | { code: string; message: string; requestId: string },
     };
   } catch (error) {
+    rethrowResponse(error);
+
     logger.error("failed to load shop and products", {
       shop: session.shop,
       requestId,
@@ -143,6 +145,8 @@ async function renameProduct(context: AdminContext, formData: FormData, requestI
 
     return { ok: true as const, intent: "renameProduct" as const, product: outcome.product };
   } catch (error) {
+    rethrowResponse(error);
+
     logger.error("failed to update product title", {
       shop: session.shop,
       requestId,
